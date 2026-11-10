@@ -3,8 +3,10 @@ export const businessData = {
   shortName: "Jonshon and Jonshon",
   location: "Austin, TX",
   phone: "+1 979-680-2936",
-  email: "esdras4506@gmail.com",
+  email: "johnsonandjohnson.426@gmail.com",
   whatsapp: "https://wa.me/19796802936",
+  facebook: "https://www.facebook.com/profile.php?id=61595961372587&locale=es_LA",
+  instagram: "https://www.instagram.com/johnsonandjohnson.1/",
   
   // Verified working images — masonry, stone, outdoor construction (100% HTTP 200 OK)
   images: {
