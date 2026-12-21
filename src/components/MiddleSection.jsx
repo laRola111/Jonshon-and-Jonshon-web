@@ -223,9 +223,37 @@ export function PortfolioCarousel({
   const [viewMode, setViewMode] = useState("carousel"); // "carousel" | "grid"
   const [visibleGridCount, setVisibleGridCount] = useState(12);
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const trackRef = useRef(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const reduceMotion = useReducedMotion();
+
+  // Automatic smooth advance across all 36 portfolio photos (pauses on hover/touch/lightbox)
+  useEffect(() => {
+    if (
+      reduceMotion ||
+      viewMode !== "carousel" ||
+      isCarouselPaused ||
+      lightboxIndex !== null
+    ) {
+      return undefined;
+    }
+
+    const interval = setInterval(() => {
+      const el = trackRef.current;
+      if (!el) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 10) return;
+
+      if (el.scrollLeft >= maxScroll - 24) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: 395, behavior: "smooth" });
+      }
+    }, 3600);
+
+    return () => clearInterval(interval);
+  }, [reduceMotion, viewMode, isCarouselPaused, lightboxIndex, activeCategory]);
 
   useEffect(() => {
     if (trackRef.current) {
@@ -342,7 +370,12 @@ export function PortfolioCarousel({
 
         {/* MODE A: Interactive Horizontal Snap Carousel */}
         {viewMode === "carousel" ? (
-          <div>
+          <div
+            onMouseEnter={() => setIsCarouselPaused(true)}
+            onMouseLeave={() => setIsCarouselPaused(false)}
+            onTouchStart={() => setIsCarouselPaused(true)}
+            onTouchEnd={() => setIsCarouselPaused(false)}
+          >
             <div
               ref={trackRef}
               onScroll={handleTrackScroll}

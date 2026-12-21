@@ -17,37 +17,59 @@ export function VideoShowcase() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [isInView, setIsInView] = useState(false);
+  const sectionRef = useRef(null);
   const videoRef = useRef(null);
   const reduceMotion = useReducedMotion();
 
   const currentVideo = videos[activeIdx];
 
+  // Track when section enters/leaves viewport for automatic playback
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-      videoRef.current.load();
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Sync video element load + automatic play/pause with viewport visibility & active reel
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+
+    if (isInView && !reduceMotion) {
+      el.play().catch(() => {
+        // Browser autoplay policy fallback if blocked
+      });
+    } else {
+      el.pause();
     }
-  }, [activeIdx]);
+  }, [activeIdx, isInView, reduceMotion]);
 
   const togglePlay = () => {
     const el = videoRef.current;
     if (!el) return;
     if (el.paused) {
-      el.play()
-        .then(() => setIsPlaying(true))
-        .catch(() => setIsPlaying(false));
+      el.play().catch(() => {});
     } else {
       el.pause();
-      setIsPlaying(false);
     }
   };
 
   const toggleMute = () => {
     const el = videoRef.current;
     if (!el) return;
-    el.muted = !isMuted;
-    setIsMuted(!isMuted);
+    const nextMuted = !isMuted;
+    el.muted = nextMuted;
+    setIsMuted(nextMuted);
   };
 
   const handleTimeUpdate = () => {
@@ -58,21 +80,20 @@ export function VideoShowcase() {
 
   const selectReel = (idx) => {
     setProgress(0);
-    setIsPlaying(false);
     setActiveIdx(idx);
-    // Automatically start muted playback when user clicks a reel card
-    setTimeout(() => {
-      if (videoRef.current) {
-        videoRef.current
-          .play()
-          .then(() => setIsPlaying(true))
-          .catch(() => setIsPlaying(false));
-      }
-    }, 80);
+  };
+
+  const handleVideoEnded = () => {
+    setProgress(0);
+    setActiveIdx((prev) => (prev + 1) % videos.length);
   };
 
   return (
-    <section id="videos" className="py-16 md:py-24 bg-surface-pure border-b border-line overflow-x-clip">
+    <section
+      id="videos"
+      ref={sectionRef}
+      className="py-16 md:py-24 bg-surface-pure border-b border-line overflow-x-clip"
+    >
       <div className="max-w-7xl mx-auto px-4 md:px-8 min-w-0">
         <div className="max-w-2xl mb-10 md:mb-14">
           <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-ink tracking-[-0.03em] leading-[1.1] mb-3">
@@ -84,7 +105,7 @@ export function VideoShowcase() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left: Vertical 9:16 Video Player Stage */}
+          {/* Left: Vertical 9:16 Auto-Playing Video Player Stage */}
           <motion.div
             whileHover={reduceMotion ? undefined : { y: -3 }}
             transition={{ duration: 0.25 }}
@@ -94,13 +115,17 @@ export function VideoShowcase() {
               <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-ink">
                 <video
                   ref={videoRef}
+                  key={currentVideo.id}
                   src={currentVideo.src}
                   poster={currentVideo.poster}
                   muted={isMuted}
+                  autoPlay={!reduceMotion && isInView}
                   playsInline
                   preload="metadata"
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
                   onTimeUpdate={handleTimeUpdate}
-                  onEnded={() => setIsPlaying(false)}
+                  onEnded={handleVideoEnded}
                   onClick={togglePlay}
                   className="w-full h-full object-cover cursor-pointer"
                 />
@@ -142,9 +167,10 @@ export function VideoShowcase() {
                       type="button"
                       onClick={toggleMute}
                       aria-label={isMuted ? "Unmute video" : "Mute video"}
-                      className="p-1.5 rounded-md bg-white/15 hover:bg-wine transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-wine transition-colors"
                     >
                       {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                      <span>{isMuted ? "Sound Off" : "Sound On"}</span>
                     </button>
                   </div>
                 </div>
@@ -157,7 +183,7 @@ export function VideoShowcase() {
             <div className="bg-surface-tint border border-line-wine rounded-xl p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3 mb-2">
                 <span className="text-xs font-bold text-wine">
-                  Active Reel {activeIdx + 1} of {videos.length} - {currentVideo.tag}
+                  Auto-Reel {activeIdx + 1} of {videos.length} - {currentVideo.tag}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
