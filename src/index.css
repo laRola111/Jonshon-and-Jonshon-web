@@ -4,25 +4,64 @@
 
 @layer base {
   :root {
-    --color-black: #050505;
-    --color-black-soft: #0B0B0B;
-    --color-black-elevated: #111111;
-    --color-red: #782120;
-    --color-red-dark: #5E1918;
-    --color-red-light: #8B2928;
-    --color-white: #FFFFFF;
-    --color-white-soft: #F3F3F3;
-    --color-gray: #A5A5A5;
-    --color-gray-dark: #2A2A2A;
-    --color-gold: #D4AF5A;
-    --color-gold-light: #E8CC82;
+    /* Light Architectural Canvas calibrated to Wine Red (#751F20) */
+    --surface-base: #FAF8F6;
+    --surface-pure: #FFFFFF;
+    --surface-muted: #F2EEEA;
+    --surface-tint: #F8EFEF;
+
+    /* Sampled Official Brand Wine Red ("Vino Tinto") from Client Card */
+    --wine-primary: #751F20;
+    --wine-dark: #581516;
+    --wine-light: #8E282A;
+    --wine-soft: rgba(117, 31, 32, 0.08);
+
+    /* High-contrast Architectural Typography */
+    --ink-primary: #191616;
+    --ink-secondary: #4A4343;
+    --ink-muted: #6C6363;
+
+    /* Structural Hairlines */
+    --border-subtle: #E5DFDA;
+    --border-strong: #CCC3BC;
+    --border-wine: rgba(117, 31, 32, 0.22);
   }
 
   html {
     scroll-behavior: smooth;
+    background-color: var(--surface-base);
+    color: var(--ink-primary);
   }
-  
+
   body {
-    @apply text-brand-white bg-brand-black antialiased font-sans;
+    @apply bg-surface-base text-ink antialiased font-sans selection:bg-wine selection:text-white overflow-x-hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--wine-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

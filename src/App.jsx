@@ -1,64 +1,108 @@
-import React from 'react';
-import { Helmet, HelmetProvider } from 'react-helmet-async';
-import { Header, Hero, TrustStrip } from './components/TopSection';
-import { Services, FeaturedService, Gallery } from './components/MiddleSection';
-import { Process, About, Contact, Footer } from './components/BottomSection';
-import { businessData } from './data/business';
+import React, { useState } from "react";
+import { Helmet, HelmetProvider } from "react-helmet-async";
+import { Header, Hero, SpecialtiesRibbon } from "./components/TopSection";
+import { Services, PortfolioCarousel } from "./components/MiddleSection";
+import { VideoShowcase } from "./components/VideoSection";
+import { Process, About, Contact, Footer } from "./components/BottomSection";
+import { businessData } from "./data/business";
 
 function App() {
+  const [portfolioCategory, setPortfolioCategory] = useState("all");
+  const [quoteIntent, setQuoteIntent] = useState({
+    id: 0,
+    project: businessData.services[0].title,
+    note: "",
+  });
+
+  const handleQuoteSelection = (label) => {
+    const exactService = businessData.services.find(
+      (s) => s.title.toLowerCase() === label.toLowerCase()
+    );
+    setQuoteIntent((prev) => ({
+      id: prev.id + 1,
+      project: exactService
+        ? exactService.title
+        : "All Types of Stonework & Repairs",
+      note: exactService ? "" : `Interested in a project similar to: ${label}`,
+    }));
+  };
+
   const schema = {
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "name": businessData.businessName,
-    "address": {
+    "@type": "HomeAndConstructionBusiness",
+    name: businessData.businessName,
+    address: {
       "@type": "PostalAddress",
-      "addressLocality": "Austin",
-      "addressRegion": "TX",
-      "addressCountry": "US"
+      addressLocality: "Austin",
+      addressRegion: "TX",
+      addressCountry: "US",
     },
-    "telephone": businessData.phone,
-    "email": businessData.email,
-    "url": window.location.origin,
-    "priceRange": "$$"
+    telephone: "+1-979-680-2936",
+    email: businessData.email,
+    url: typeof window !== "undefined" ? window.location.origin : "",
+    priceRange: "$$",
+    sameAs: [businessData.facebook, businessData.instagram].filter(Boolean),
   };
 
   return (
     <HelmetProvider>
-      <div className="font-sans text-brand-white bg-brand-black min-h-screen">
+      <div className="font-sans text-ink bg-surface-base min-h-[100dvh]">
         <Helmet>
-          <title>{businessData.businessName} | Retaining Walls & Masonry in Austin, TX</title>
-          <meta name="description" content={`Premium retaining walls, custom masonry, and stonework solutions in ${businessData.location}. Call ${businessData.phone} for a free estimate.`} />
-          <meta name="theme-color" content="#782120" />
-          <script type="application/ld+json">
-            {JSON.stringify(schema)}
-          </script>
+          <title>
+            {businessData.businessName} | Stone Walls, Patios, Firepits &amp; Custom Stonework
+          </title>
+          <meta
+            name="description"
+            content={`${businessData.businessName} in ${businessData.location}. Stone walls, mailboxes, patios, firepits, outdoor fireplaces, stone columns, walkways, outdoor kitchens, and flower beds. Call ${businessData.phone}.`}
+          />
+          <meta name="theme-color" content="#751F20" />
+          <meta property="og:title" content={businessData.businessName} />
+          <meta
+            property="og:description"
+            content={`Custom retaining walls, stone mailboxes, patios, firepits, outdoor kitchens, and residential masonry. Call ${businessData.phone}.`}
+          />
+          <meta property="og:image" content="/media/projects/wall-01.jpg" />
+          <script type="application/ld+json">{JSON.stringify(schema)}</script>
         </Helmet>
-        
+
         <Header />
-        
+
         <main>
           <Hero />
-          <TrustStrip />
-          <Services />
-          <FeaturedService />
-          <Gallery />
+          <SpecialtiesRibbon onSelectCategory={setPortfolioCategory} />
+          <Services onQuoteService={handleQuoteSelection} />
+          <PortfolioCarousel
+            activeCategory={portfolioCategory}
+            onCategoryChange={setPortfolioCategory}
+            onQuoteProject={handleQuoteSelection}
+          />
+          <VideoShowcase />
           <Process />
           <About />
-          <Contact />
+          <Contact
+            key={quoteIntent.id}
+            initialProject={quoteIntent.project}
+            initialNote={quoteIntent.note}
+          />
         </main>
-        
+
         <Footer />
-        
-        {/* Floating WhatsApp CTA */}
-        <a 
+
+        {/* Floating WhatsApp Direct Button */}
+        <a
           href={businessData.whatsapp}
           target="_blank"
           rel="noreferrer"
-          className="fixed bottom-6 right-6 bg-green-600 text-white p-4 rounded-full shadow-xl hover:bg-green-700 hover:scale-105 transition-all z-40 flex items-center justify-center group"
-          aria-label="Contact us on WhatsApp"
+          className="fixed bottom-5 right-5 bg-[#1E8E4E] hover:bg-[#17733E] active:scale-95 text-white p-3.5 rounded-full shadow-stone-lg transition-all z-40 flex items-center justify-center"
+          aria-label="Message us on WhatsApp"
         >
-          <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+          <svg
+            className="w-7 h-7"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
           </svg>
         </a>
       </div>
