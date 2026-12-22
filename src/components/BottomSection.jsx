@@ -5,11 +5,10 @@ import {
   Mail,
   MessageSquare,
   CheckCircle2,
-  AlertCircle,
-  Loader2,
   Check,
   MapPin,
   ArrowUp,
+  ExternalLink,
 } from "lucide-react";
 import { businessData } from "../data/business";
 import logoWhite from "../assets/logo-white.png";
@@ -147,70 +146,40 @@ export function Contact({ initialProject, initialNote }) {
     message: initialNote || "",
   }));
   const [status, setStatus] = useState("idle");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [lastWhatsappUrl, setLastWhatsappUrl] = useState("");
 
   const handleChange = (e) => {
     const { id, value } = e.target;
     setFormData((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const buildWhatsappUrl = () => {
+    const lines = [
+      `Hello ${businessData.shortName}! I would like to request a free estimate:`,
+      "",
+      `*Name:* ${formData.name.trim()}`,
+      `*Phone:* ${formData.phone.trim()}`,
+      formData.email.trim() ? `*Email:* ${formData.email.trim()}` : null,
+      `*Service Needed:* ${formData.project}`,
+      `*Project Details:* ${
+        formData.message.trim() || "Please contact me to discuss my project."
+      }`,
+    ].filter((line) => line !== null);
+
+    return `${businessData.whatsapp}?text=${encodeURIComponent(
+      lines.join("\n")
+    )}`;
+  };
+
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setStatus("submitting");
-    setErrorMessage("");
+    const waUrl = buildWhatsappUrl();
+    setLastWhatsappUrl(waUrl);
+    setStatus("success");
 
-    try {
-      const response = await fetch(
-        "https://formsubmit.co/ajax/5931b8350fa72d4b521f16c910559c9d",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            _subject: `New Estimate Request from ${formData.name} - ${businessData.shortName}`,
-            _template: "table",
-            _captcha: "false",
-            Nombre: formData.name,
-            Telefono: formData.phone,
-            Email: formData.email || "Not provided",
-            Tipo_Proyecto: formData.project,
-            Mensaje: formData.message || "No additional notes",
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (
-        response.ok &&
-        (data.success === "true" || data.success === true || response.status === 200)
-      ) {
-        setStatus("success");
-        setFormData({
-          name: "",
-          phone: "",
-          email: "",
-          project: SERVICE_OPTIONS[0],
-          message: "",
-        });
-      } else if (
-        data.message &&
-        data.message.toLowerCase().includes("activation")
-      ) {
-        setStatus("needs-activation");
-      } else {
-        setStatus("error");
-        setErrorMessage(
-          data.message || "We could not send your request right now."
-        );
-      }
-    } catch {
-      setStatus("error");
-      setErrorMessage(
-        "Connection issue while sending. Please call or message us on WhatsApp directly."
-      );
+    const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      window.location.href = waUrl;
     }
   };
 
@@ -248,7 +217,9 @@ export function Contact({ initialProject, initialNote }) {
               </a>
 
               <a
-                href={businessData.whatsapp}
+                href={`${businessData.whatsapp}?text=${encodeURIComponent(
+                  `Hello ${businessData.shortName}! I would like to request a free masonry estimate.`
+                )}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-4 p-4 rounded-xl bg-surface-pure border border-line hover:border-wine shadow-stone transition-colors group"
@@ -304,60 +275,42 @@ export function Contact({ initialProject, initialNote }) {
                     <CheckCircle2 size={34} />
                   </div>
                   <h3 className="font-display text-2xl font-extrabold text-ink">
-                    Estimate Request Sent
+                    Ready on WhatsApp
                   </h3>
                   <p className="text-ink-secondary text-base max-w-md mx-auto">
-                    Thank you! We received your project details at{" "}
-                    <strong className="text-ink">{businessData.email}</strong>{" "}
-                    and will reach out shortly.
+                    Your project details have been prepared for WhatsApp at{" "}
+                    <strong className="text-ink">{businessData.phone}</strong>.
+                    Just press send in the WhatsApp chat window!
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setStatus("idle")}
-                    className="mt-4 inline-flex items-center justify-center bg-wine hover:bg-wine-dark text-white font-bold px-6 py-3 rounded-lg text-sm transition-colors"
-                  >
-                    Send Another Request
-                  </button>
-                </div>
-              ) : status === "needs-activation" ? (
-                <div className="py-10 text-center space-y-4">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                    <AlertCircle size={34} />
+                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a
+                      href={lastWhatsappUrl || businessData.whatsapp}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-2 bg-wine hover:bg-wine-dark text-white font-bold px-6 py-3 rounded-lg text-sm transition-colors shadow-wine"
+                    >
+                      <span>Open WhatsApp Chat</span>
+                      <ExternalLink size={16} />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setStatus("idle")}
+                      className="inline-flex items-center justify-center bg-surface-base hover:bg-surface-tint border border-line-strong text-ink font-bold px-5 py-3 rounded-lg text-sm transition-colors"
+                    >
+                      Edit Details
+                    </button>
                   </div>
-                  <h3 className="font-display text-2xl font-extrabold text-ink">
-                    Form Activation Sent
-                  </h3>
-                  <p className="text-ink-secondary text-sm sm:text-base max-w-md mx-auto">
-                    Please click the one-time confirmation button sent to{" "}
-                    <strong className="text-ink">{businessData.email}</strong>{" "}
-                    to activate direct inbox delivery.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setStatus("idle")}
-                    className="mt-4 inline-flex items-center justify-center bg-wine hover:bg-wine-dark text-white font-bold px-6 py-3 rounded-lg text-sm transition-colors"
-                  >
-                    Back to Form
-                  </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  <h3 className="font-display text-xl sm:text-2xl font-extrabold text-ink">
-                    Project Details
-                  </h3>
-
-                  {status === "error" && (
-                    <div
-                      role="alert"
-                      className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-800 flex items-start gap-3 text-sm"
-                    >
-                      <AlertCircle size={18} className="flex-shrink-0 mt-0.5 text-wine" />
-                      <div>
-                        <p className="font-bold">Unable to submit form</p>
-                        <p className="mt-0.5">{errorMessage}</p>
-                      </div>
-                    </div>
-                  )}
+                  <div>
+                    <h3 className="font-display text-xl sm:text-2xl font-extrabold text-ink">
+                      Project Details
+                    </h3>
+                    <p className="text-xs sm:text-sm text-ink-muted mt-1">
+                      Fill out your details below to send an instant pre-filled estimate message on WhatsApp.
+                    </p>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
@@ -449,17 +402,10 @@ export function Contact({ initialProject, initialNote }) {
 
                   <button
                     type="submit"
-                    disabled={status === "submitting"}
-                    className="w-full bg-wine hover:bg-wine-dark active:scale-[0.99] disabled:opacity-60 text-white font-bold py-4 px-6 rounded-lg transition-all shadow-wine text-base flex items-center justify-center gap-2"
+                    className="w-full bg-wine hover:bg-wine-dark active:scale-[0.99] text-white font-bold py-4 px-6 rounded-lg transition-all shadow-wine text-base flex items-center justify-center gap-2.5"
                   >
-                    {status === "submitting" ? (
-                      <>
-                        <Loader2 className="animate-spin" size={20} />
-                        <span>Sending Estimate Request...</span>
-                      </>
-                    ) : (
-                      <span>Request Free Estimate</span>
-                    )}
+                    <MessageSquare size={19} />
+                    <span>Send Request via WhatsApp</span>
                   </button>
                 </form>
               )}

@@ -90,7 +90,9 @@ function App() {
 
         {/* Floating WhatsApp Direct Button */}
         <a
-          href={businessData.whatsapp}
+          href={`${businessData.whatsapp}?text=${encodeURIComponent(
+            `Hello ${businessData.shortName}! I would like to request a free masonry estimate.`
+          )}`}
           target="_blank"
           rel="noreferrer"
           className="fixed bottom-5 right-5 bg-[#1E8E4E] hover:bg-[#17733E] active:scale-95 text-white p-3.5 rounded-full shadow-stone-lg transition-all z-40 flex items-center justify-center"
